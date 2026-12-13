@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     twelvelabs_index_id: str = ""
     elevenlabs_api_key: str = ""
     elevenlabs_voice_id: str = ""
-    cors_origins: str = "http://localhost:3000,http://localhost:5173"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173"
     media_base_url: str = ""
 
     @property
