@@ -40,6 +40,14 @@ uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 **Verify:** http://localhost:8000/health
 
+Local CORS defaults allow both `http://localhost:3000` and
+`http://127.0.0.1:3000` (and both hostnames on port 5173). If you already have
+an `.env`, add these origins to its `CORS_ORIGINS` value and restart the backend.
+Browsers treat `localhost` and `127.0.0.1` as different origins; a missing origin
+can produce `TypeError: Failed to fetch` even when the API responds successfully.
+For a backend bound to `127.0.0.1`, set the frontend's `.env.local` value to
+`NEXT_PUBLIC_API_URL=http://127.0.0.1:8000` and restart the frontend.
+
 ---
 
 ## Testing
@@ -47,11 +55,21 @@ uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 ### Automated Tests
 
 ```bash
-# Run test script
-./test_api.sh
+# CORS regression suite; no external credentials or running server required
+uv run python -m unittest discover -s tests -v
 ```
 
-**Expected:** 14/14 tests pass
+**Verified December 13, 2026:** 5 tests passed. These checks cover the default
+local origins, actual case response headers, POST preflights with the LLM provider
+header, and rejection of unlisted origins. The tests use the production FastAPI
+middleware through `TestClient` without starting external services.
+
+The sibling `WolfTrace-ui` repository also provides `npm run test:e2e` for real
+browser checks against both running services. See its `docs/TESTING.md` for setup
+and the final result: 14 passed, 2 skipped. The skipped public tip form test tracks
+an existing frontend gap; report ingestion and WebSocket broadcast are tested
+through a browser API request. The legacy `test_api.sh` was not used for this
+validation; it contains outdated source-count and alert-status expectations.
 
 ### Manual Testing
 
@@ -157,7 +175,7 @@ websocat ws://localhost:8000/ws/caseboard
 | `TWELVELABS_INDEX_ID` | No | Video index | - |
 | `ELEVENLABS_API_KEY` | No | Text-to-speech | No audio |
 | `ELEVENLABS_VOICE_ID` | No | TTS voice | - |
-| `CORS_ORIGINS` | No | CORS config | `localhost:3000,5173` |
+| `CORS_ORIGINS` | No | CORS config | `localhost` and `127.0.0.1` on ports 3000 and 5173 |
 
 **Note:** All services degrade gracefully when keys are missing.
 
